@@ -286,6 +286,23 @@ body.desk .sug{grid-template-columns:repeat(4,1fr)}
 body.desk .ubub,body.desk .mbody{font-size:17px}
 body.desk .name{font-size:30px}
 body.desk .logo-wrap{width:110px;height:110px}
+
+/* ---------- v5: admin, atualização, moedas, vídeo Gemini ---------- */
+#upd,#adm,#coins{position:fixed;inset:0;z-index:95;background:var(--bg);display:grid;place-items:center;padding:24px;overflow:auto;text-align:center}
+#adm,#coins{place-items:start center;padding-top:calc(24px + env(safe-area-inset-top));text-align:left}
+#upd .box,#adm .box,#coins .box{width:min(92vw,440px)}
+#upd h2,#coins h2{font-family:var(--fd);margin:10px 0 6px;font-size:26px}
+#adm input,#adm textarea{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;margin:6px 0}
+#gkey{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;margin:4px 0 8px}
+.vid-eng{display:flex;gap:6px;max-width:800px;margin:0 auto 8px;justify-content:center}
+.vid-eng button{border:1.5px solid var(--line);background:var(--panel);color:var(--mute);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700}
+.vid-eng button.on{border-color:var(--accent);color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+.vcard video{width:100%;max-width:420px;border-radius:16px;background:#000;display:block}
+.coin-pill{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px 0 6px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-weight:800;font-size:14px}
+.coin-pill.bump{animation:pop .45s}
+.mis{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:8px 0}
+.mis>div{flex:1}.mis .bar{height:7px;margin-top:6px}.mis.done{opacity:.6}
+.mis b{font-size:15px}.mis small{color:var(--mute)}
 </style>
 </head>
 <body class="home">
@@ -302,6 +319,7 @@ body.desk .logo-wrap{width:110px;height:110px}
     <header>
       <button class="icon" id="menuBtn" type="button" aria-label="Conversas">☰</button>
       <input id="htitle" placeholder="CLoudd" autocomplete="off" disabled>
+      <button class="coin-pill" id="coinBtn" type="button" aria-label="Moedas"></button>
       <button class="icon" id="colorBtn" type="button" aria-label="Ajustes"></button>
     </header>
     <div id="view">
@@ -317,6 +335,7 @@ body.desk .logo-wrap{width:110px;height:110px}
       <div class="modes" id="modes"></div>
       <div class="modes more" id="moreRow" hidden></div>
       <div class="langrow"><span>Idioma</span><select id="lang" aria-label="Idioma"></select></div>
+      <div class="vid-eng" id="vidEng" hidden><button type="button" data-e="claude">Vídeo Claude</button><button type="button" data-e="gemini">Vídeo Gemini</button></div>
       <div class="att" id="att" hidden></div>
       <form class="composer" id="form">
         <button class="cbtn" id="btnImg" type="button" aria-label="Enviar imagem"></button><button class="cbtn" id="btnCam" type="button" aria-label="Tirar foto"></button>
@@ -330,6 +349,9 @@ body.desk .logo-wrap{width:110px;height:110px}
 </div>
 
 <div id="ovl" hidden><div class="box"><div class="logo" id="ovLogo"></div><h2 id="ovT"></h2><div class="bar"><i></i></div><p id="ovS"></p></div></div>
+<div id="upd" hidden><div class="box"><div class="logo" id="updLogo"></div><h2 id="updT"></h2><p class="hint" id="updN"></p><button class="btn primary" id="updGo" type="button" style="width:100%">Atualizar agora</button><button class="btn" id="updLater" type="button" style="width:100%;margin-top:8px">Depois</button><p class="hint" style="margin-top:10px">O Android vai pedir para você confirmar a instalação.</p></div></div>
+<div id="adm" hidden><div class="box"></div></div>
+<div id="coins" hidden><div class="box"></div></div>
 <button id="pshow" type="button" hidden aria-label="Mostrar barra"></button>
 <canvas id="confetti"></canvas>
 <div id="toasts"></div>
@@ -340,9 +362,13 @@ body.desk .logo-wrap{width:110px;height:110px}
     <h5>Plano</h5>
     <div class="plans" id="plans"><button class="plan" type="button" data-p="free"><b>Grátis</b><span>Clássico, sem limites</span></button><button class="plan" type="button" data-p="pro"><b>Pro · R$ 50/mês</b><span>Resposta mais caprichada, 3D bem mais detalhado e app a partir de uma pasta</span></button></div>
     <button class="btn primary" id="subBtn" type="button" style="width:100%;margin-top:10px"></button>
+    <button class="btn" id="coinGo" type="button" style="width:100%;margin-top:8px">Ganhar o Pro com moedas</button>
     <p class="hint" id="trialInfo" style="margin-top:8px"></p>
     <h5>Interface</h5>
     <div class="seg" id="uiSeg" style="grid-template-columns:repeat(2,1fr)"><button type="button" data-u="mobile">Mobile UI</button><button type="button" data-u="desk">UI Desktop</button></div>
+    <h5>Vídeo com Gemini</h5>
+    <p class="hint">Cada pessoa usa a própria chave do Gemini (crie em aistudio.google.com/apikey). O Veo é pago pelo Google, na conta de quem usa: vídeos de 8 segundos com som.</p>
+    <input id="gkey" type="password" placeholder="Chave do Gemini (AIza...)" autocomplete="off">
     <h5>Modo offline</h5>
     <p class="hint" id="offInfo"></p>
     <button class="btn" id="offDl" type="button" style="width:100%"></button>
@@ -425,7 +451,7 @@ $('#logoS').innerHTML=logo(30);$('#logoBig').innerHTML=logo(58);
 
 /* ---------- estado e histórico ---------- */
 const LS='cloudd-v2';
-const DEF={color:'#2563eb',theme:'auto',notify:true,sound:true,kind:'game',lang:'pt-BR',plan:'free',ui:'mobile',trialStart:0,trialEndSeen:false,offMode:'auto',offReady:false};
+const DEF={color:'#2563eb',theme:'auto',notify:true,sound:true,kind:'game',lang:'pt-BR',plan:'free',ui:'mobile',trialStart:0,trialEndSeen:false,coins:0,proUntil:0,vidEng:'claude',gkey:'',offMode:'auto',offReady:false};
 let S={chats:[],active:null,set:Object.assign({},DEF)};
 const jobs={};
 try{
@@ -571,6 +597,7 @@ function msgEl(c,m){
     d.appendChild(gameCard(c,m));
     return aiWrap(d,aiActs(c,m));
   }
+  if(m.k==='vid')return aiWrap(vidEl(m),aiActs(c,m));
   if(m.k==='ans')return aiWrap(ansEl(m),aiActs(c,m));
   return aiWrap(el('p','',m.text||''),m.text?aiActs(c,m):null);
 }
@@ -635,12 +662,13 @@ function updateComposer(){
 }
 
 /* ---------- IA que escreve o jogo ---------- */
-let sampleFn=null;
+let sampleFn=null,freeNoted=false;
 async function getSample(){
   if(wantOff())return offlineSample();
   if(sampleFn)return sampleFn;
   try{if(window.claude&&claude.use)sampleFn=await claude.use('sample')}catch(e){sampleFn=null}
   if(!sampleFn&&API_URL)sampleFn=async(input,o)=>{const r=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input,pro:isPro()}),signal:o&&o.signal});if(!r.ok)throw new Error('servidor '+r.status);const j=await r.json();if(o&&o.onText)o.onText({text:j.text||''});return j};
+  if(!sampleFn&&navigator.onLine){if(!freeNoted){freeNoted=true;toast('Usando a IA online gratuita (pode ser mais lenta e ter limite de uso).')}return freeSample()}
   if(!sampleFn&&S.set.offReady&&S.set.offMode!=='off')return offlineSample();
   return sampleFn||null;
 }
@@ -710,7 +738,7 @@ async function startAnswer(c,o){
   if(S.active===c.id)render();else renderSide();
   const end=(k,patch)=>{delete jobs[msg.id];if(!S.chats.includes(c))return false;Object.assign(msg,{k},patch);c.updated=Date.now();save();if(S.active===c.id)render();else renderSide();return true};
   const sample=await getSample();
-  if(!sample){end('err',{text:'A IA online não está disponível aqui (o app foi aberto fora do Claude). Baixe a IA offline em Ajustes, ou conecte um servidor.'});return}
+  if(!sample){end('err',{text:'Sem internet e sem IA offline. Conecte-se à internet ou baixe a IA offline em Ajustes.'});return}
   try{
     const r=await ask(sample,ARULES[o.kind]+langLine()+proNote(o.kind,o.prompt)+'\n\nPEDIDO DA PESSOA:\n'+o.prompt,o.imgs,{cache:false,modelTier:'complex',signal:job.ac.signal,onText:x=>{const t=x.text||'';if(!t||/^Thinking/i.test(t))return;job.chars+=t.length;if(job.phase<2)job.phase=2}});
     const text=((r&&r.text)||'').trim();if(!text)throw new Error('resposta vazia');
@@ -724,6 +752,7 @@ async function startAnswer(c,o){
 const topicOf=t=>{t=String(t||'').replace(/^\s*(um|uma)\s+(jogo|vídeo|video|música|musica)\s*(de|sobre)?\s*:?\s*/i,'').replace(/[.!?\s]+$/,'');return t.length>38?t.slice(0,38).trim()+'…':t};
 function sayFor(j){
   const k=j.kind||'game',o=TOBJ[k]||'o jogo',pr=k==='music'?'pronta':'pronto',tp=j.topic?' de '+j.topic:'',p=Math.min(3,j.phase||0);
+  if(j.engine==='gemini')return ['Tudo bem! Vou criar o seu vídeo'+tp+' com o Gemini. Primeiro, estou entendendo a sua ideia…','Já entendi a ideia! A IA está escrevendo o roteiro para o Gemini…','O roteiro está pronto! O Gemini está gerando o vídeo… isso pode levar alguns minutos.','Prontinho! O seu vídeo'+tp+' está pronto. Já pode assistir!'][p];
   if(j.mode==='fix')return ['Tudo bem! Vou ler o erro e consertar '+o+'.','Já achei o problema! Já sei o que vou consertar.','Estou reescrevendo o código para corrigir o erro…','Consertado! Já pode testar de novo.'][p];
   if(k==='homework')return ['Tudo bem! Vou resolver o seu dever de casa. Primeiro, estou lendo o exercício…','Já entendi o exercício! Já sei como resolver.','Estou fazendo as contas, passo a passo…','Pronto! A resolução já está '+pr+'.'][p];
   if(k==='explain')return ['Tudo bem! Vou explicar isso para você. Primeiro, estou entendendo a pergunta…','Já entendi o que você quer saber! Já sei como explicar.','Estou montando o passo a passo…','Pronto! A explicação já está pronta.'][p];
@@ -781,7 +810,7 @@ async function startJob(c,o){
   };
   const fail=t=>{if(end('err',{text:t,rp:{mode:o.mode,kind:o.kind||'game',prompt:o.prompt,prevId:o.prevId||null,err:o.err||null}}))announce(c,msg)};
   const sample=await getSample();
-  if(!sample)return fail('A IA online não está disponível aqui (o app foi aberto fora do Claude). Baixe a IA offline em Ajustes, ou conecte um servidor.');
+  if(!sample)return fail('Sem internet e sem IA offline. Conecte-se à internet ou baixe a IA offline em Ajustes.');
   const base=buildPrompt(o.kind||'game',o.prompt,prev,o.err);
   let full='',rounds=0,r,tries=0;
   RETRY:for(;;){try{
@@ -917,8 +946,9 @@ function send(text){
   let c=cur();if(c&&running(c.id))return;
   unlockAudio();if(S.set.notify)askNotify(false);
   if(!c){c={id:uid(),title:text.replace(/^Um (jogo de|vídeo):\s*/i,'').slice(0,42)||'Novo jogo',created:Date.now(),updated:Date.now(),msgs:[],unread:false};S.chats.unshift(c);S.active=c.id}
-  c.msgs.push({id:uid(),r:'u',k:'text',text:shown,imgs:imgs.map(x=>x.thumb)});clearPend();
+  c.msgs.push({id:uid(),r:'u',k:'text',text:shown,imgs:imgs.map(x=>x.thumb)});clearPend();missionAsk();
   const k=S.set.kind||'game';
+  if(k==='video'&&S.set.vidEng==='gemini'){inp.value='';autosize();startGemini(c,{prompt:text,topic:topicOf(text)});return}
   if(k==='homework'||k==='explain'){inp.value='';autosize();startAnswer(c,{kind:k,prompt:text,imgs:imgs.map(x=>x.data)});return}
   const lg=lastGame(c),mode=lg&&(lg.kind||'game')===k&&isEdit(text)?'edit':'new';const kind=k;
   inp.value='';autosize();
@@ -1053,13 +1083,13 @@ const PAY_DEMO=true; /* troque por um pagamento real (Pix, Stripe...) quando tiv
 const TRIAL_DAYS=21,DAY=864e5;
 const trialEnd=()=>(S.set.trialStart||0)+TRIAL_DAYS*DAY;
 const trialActive=()=>!!S.set.trialStart&&Date.now()<trialEnd();
-const isPro=()=>S.set.plan==='pro'||trialActive();
+const isPro=()=>S.set.plan==='pro'||trialActive()||coinPro();
 const dayLeft=()=>Math.max(1,Math.ceil((trialEnd()-Date.now())/DAY));
 const fmtD=t=>new Date(t).toLocaleDateString('pt-BR');
 const API_URL='',CHECKOUT_URL=''; /* API_URL: seu servidor que chama a IA. CHECKOUT_URL: link de pagamento real */
 function subscribe(){
   if(CHECKOUT_URL){location.href=CHECKOUT_URL;return}
-  S.set.plan='pro';save();paintPlan();toast(PAY_DEMO?'Pro ativado em modo de teste (sem cobrança real).':'Pro ativado!');
+  toast('O pagamento ainda não está disponível. Ganhe moedas nas missões para liberar o Pro!',{label:'Ver moedas',fn:openCoins});
 }
 function goPro(){
   if(S.set.plan==='pro'){toast('Você já é Pro.');return}
@@ -1070,7 +1100,7 @@ function goPro(){
 function paintPlan(){
   const pro=isPro(),paid=S.set.plan==='pro';
   [...$('#plans').children].forEach(b=>b.classList.toggle('on',(b.dataset.p==='pro')===pro));
-  const pp=$('#planPill');pp.textContent=paid?'PRO':trialActive()?'PRO · '+dayLeft()+'d':'GRÁTIS';pp.classList.toggle('pro',pro);
+  const pp=$('#planPill');pp.textContent=paid?'PRO':trialActive()?'PRO · '+dayLeft()+'d':coinPro()?'PRO · '+Math.ceil((S.set.proUntil-Date.now())/DAY)+'d':'GRÁTIS';pp.classList.toggle('pro',pro);
   $('#subBtn').textContent=paid?'Você é Pro':!S.set.trialStart?'Testar o Pro grátis por 3 semanas':trialActive()?'Assinar Pro · R$ 50/mês':'Assinar Pro · R$ 50/mês';
   $('#subBtn').disabled=paid;
   $('#trialInfo').textContent=paid?'Plano Pro ativo.':!S.set.trialStart?'Depois do teste, o Pro custa R$ 50 por mês. Você só assina se quiser.':trialActive()?'Teste grátis: faltam '+dayLeft()+' dia(s). Termina em '+fmtD(trialEnd())+'.':'Seu teste grátis terminou em '+fmtD(trialEnd())+'. Assine para voltar ao Pro.';
@@ -1189,19 +1219,59 @@ function keepAlive(on){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)getWake()});
 setInterval(()=>keepAlive(Object.keys(jobs).length>0),800);
 
-const OFF_MODEL='Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC';
+const OFF_MODELS=['Qwen2.5-Coder-0.5B-Instruct-q4f16_1-MLC','Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen2.5-Coder-1.5B-Instruct-q4f16_1-MLC'];
 let offEng=null,offLoading=null;
 const wantOff=()=>!!S.set.offReady&&((S.set.offMode||'auto')==='on'||((S.set.offMode||'auto')==='auto'&&!navigator.onLine));
 function offEngine(prog){
   if(offEng)return Promise.resolve(offEng);
-  if(!navigator.gpu)return Promise.reject(Object.assign(new Error('Este aparelho não tem WebGPU'),{code:'nogpu'}));
+  if(!navigator.gpu)return Promise.reject(new Error('este navegador/app não tem WebGPU. Tente abrir pelo Chrome'));
   if(!offLoading)offLoading=(async()=>{
-    const m=await import('https://esm.run/@mlc-ai/web-llm');
-    try{offEng=await m.CreateMLCEngine(OFF_MODEL,{initProgressCallback:p=>prog&&prog(p)},{context_window_size:8192})}
-    catch(e){offEng=await m.CreateMLCEngine(OFF_MODEL,{initProgressCallback:p=>prog&&prog(p)})}
+    prog&&prog({stage:'Verificando o aparelho…'});
+    const ad=await navigator.gpu.requestAdapter().catch(()=>null);
+    if(!ad)throw new Error('a placa de vídeo do aparelho não está disponível aqui (tente abrir pelo Chrome)');
+    prog&&prog({stage:'Carregando biblioteca…'});
+    let m,last;
+    for(const u of ['https://esm.run/@mlc-ai/web-llm','https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm/+esm']){
+      try{m=await Promise.race([import(u),new Promise((_,r)=>setTimeout(()=>r(new Error('a biblioteca demorou para carregar')),40000))]);break}catch(e){last=e}
+    }
+    if(!m)throw last||new Error('não consegui carregar a biblioteca');
+    const list=((m.prebuiltAppConfig&&m.prebuiltAppConfig.model_list)||[]).map(x=>x.model_id);
+    const id=OFF_MODELS.find(x=>list.includes(x))||OFF_MODELS[0];
+    let lastT=Date.now(),iv;
+    const cb=p=>{lastT=Date.now();prog&&prog(p)};
+    const dog=new Promise((_,rej)=>{iv=setInterval(()=>{if(Date.now()-lastT>90000)rej(new Error('o download travou (90s sem andar). Troque o Wi‑Fi e tente de novo'))},5000)});
+    const mk=o=>m.CreateMLCEngine(id,{initProgressCallback:cb},o);
+    try{
+      try{offEng=await Promise.race([mk({context_window_size:8192}),dog])}
+      catch(e){if(/travou/.test(String(e.message)))throw e;offEng=await Promise.race([mk(undefined),dog])}
+    }finally{clearInterval(iv)}
     return offEng;
   })().catch(e=>{offLoading=null;throw e});
   return offLoading;
+}
+function freeSample(){
+  return async(input,o)=>{
+    const sig=o&&o.signal;let img=false;
+    let msgs=typeof input==='string'?[{role:'user',content:input}]:input;
+    msgs=msgs.map(m=>({role:m.role,content:Array.isArray(m.content)?m.content.filter(x=>x.type==='text'||(img=true,false)).map(x=>x.text).join('\n')+(img?'\n(Há uma imagem anexada que eu não consigo ver aqui.)':''):m.content}));
+    for(let tries=0;;tries++){
+      const r=await fetch('https://text.pollinations.ai/openai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'openai',messages:msgs,stream:true,private:true,max_tokens:8000}),signal:sig});
+      if((r.status===402||r.status===429)&&tries<4){const w=Math.min(30,+r.headers.get('Retry-After')||8);toast('A IA gratuita está cheia agora. Tentando de novo em '+w+'s…');await new Promise(z=>setTimeout(z,w*1000));continue}
+      if(!r.ok)throw new Error('IA gratuita respondeu '+r.status);
+      let t='',fin='';
+      if(!r.body||!r.body.getReader){const j=await r.json(),c=j.choices&&j.choices[0];return {text:(c&&c.message&&c.message.content)||'',truncated:false}}
+      const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+      for(;;){
+        const {done,value}=await rd.read();if(done)break;
+        buf+=dec.decode(value,{stream:true});const ls=buf.split('\n');buf=ls.pop();
+        for(const l of ls){
+          if(!l.startsWith('data:'))continue;const d=l.slice(5).trim();if(!d||d==='[DONE]')continue;
+          try{const c=JSON.parse(d).choices[0];if(c.delta&&c.delta.content){t+=c.delta.content;if(o&&o.onText)o.onText({text:t})}if(c.finish_reason)fin=c.finish_reason}catch(e){}
+        }
+      }
+      return {text:t,truncated:fin==='length'};
+    }
+  };
 }
 function offlineSample(){
   return async(input,o)=>{
@@ -1222,7 +1292,7 @@ function offlineSample(){
 }
 function paintOff(){
   const rd=!!S.set.offReady;
-  $('#offInfo').textContent=rd?'IA offline instalada. Ela é mais lenta que a online e faz jogos mais simples (sem 3D). Se ficar sem internet, o app usa ela sozinho.':'Baixa uma IA para dentro do aparelho (cerca de 1 GB, uma vez só, de preferência no Wi‑Fi). Depois dá para criar jogos sem internet. Precisa de celular com WebGPU (Chrome recente).';
+  $('#offInfo').textContent=rd?'IA offline instalada. Ela é mais lenta que a online e faz jogos mais simples (sem 3D). Se ficar sem internet, o app usa ela sozinho.':'Baixa uma IA pequena para dentro do aparelho (cerca de 400 MB, uma vez só, de preferência no Wi‑Fi). Depois dá para criar jogos sem internet. Precisa de celular com WebGPU (Chrome recente).';
   $('#offDl').textContent=rd?'IA offline instalada · tocar para recarregar':'Baixar IA offline';
   [...$('#offSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.o===(S.set.offMode||'auto')));
 }
@@ -1232,13 +1302,194 @@ $('#offDl').onclick=async()=>{
   const bar=$('#offBar'),fill=bar.querySelector('i'),btn=$('#offDl');
   btn.disabled=true;bar.hidden=false;keepAlive(true);
   try{
-    await offEngine(p=>{const v=Math.round((p.progress||0)*100);fill.style.width=v+'%';btn.textContent='Baixando… '+v+'%'});
+    await offEngine(p=>{const v=Math.round((p.progress||0)*100);fill.style.width=v+'%';btn.textContent=p.stage||('Baixando… '+v+'%');if(p.text)$('#offInfo').textContent=String(p.text).slice(0,90)});
     S.set.offReady=true;save();toast('IA offline pronta!');
   }catch(e){toast('Não consegui preparar a IA offline'+(e&&e.message?' ('+e.message+')':'')+'.')}
   btn.disabled=false;bar.hidden=true;keepAlive(Object.keys(jobs).length>0);paintOff();
 };
 [...$('#offSeg').children].forEach(b=>b.onclick=()=>{S.set.offMode=b.dataset.o;save();paintOff()});
 paintOff();
+
+/* ---------- v5: moedas e missões ---------- */
+const COIN_PRO=3000,PRO_DAYS=30,MISS=[{id:'t15',txt:'Usar o app por 15 minutos',n:7,need:900,u:'s'},{id:'ask',txt:'Criar algo ou fazer uma pergunta',n:10,need:1,u:'x'},{id:'t60',txt:'Ficar 1 hora no app',n:50,need:3600,u:'s'}];
+const coinPro=()=>(S.set.proUntil||0)>Date.now();
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function daily(){if(!S.set.daily||S.set.daily.day!==dayKey())S.set.daily={day:dayKey(),secs:0,ask:0,done:{}};return S.set.daily}
+function coinSVG(s){
+  const i='cg'+(++coinSVG.n);let st='';[40,30,44,28,42,32,40,30,44,28,42,32].forEach((l,k)=>{const a=k*Math.PI/6-Math.PI/2+.1;st+='<line x1="32" y1="32" x2="'+(32+Math.cos(a)*l*.3).toFixed(1)+'" y2="'+(32+Math.sin(a)*l*.3).toFixed(1)+'"/>'});
+  return '<svg width="'+s+'" height="'+s+'" viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="'+i+'a" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="#dbeafe"/><stop offset=".3" stop-color="#60a5fa"/><stop offset=".7" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></radialGradient><linearGradient id="'+i+'b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset=".5" stop-color="#3b82f6"/><stop offset="1" stop-color="#1e40af"/></linearGradient></defs><circle cx="32" cy="32" r="30" fill="url(#'+i+'b)"/><circle cx="32" cy="32" r="25" fill="url(#'+i+'a)" stroke="#bfdbfe" stroke-opacity=".7"/><g stroke="#fff" stroke-width="3.2" stroke-linecap="round">'+st+'</g><path d="M16 20q6-9 17-10" stroke="#fff" stroke-opacity=".75" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M52 12l1.6 3.6 3.6 1.6-3.6 1.6L52 22.4l-1.6-3.6-3.6-1.6 3.6-1.6z" fill="#fff"/></svg>';
+}
+coinSVG.n=0;
+function paintCoins(){
+  const b=$('#coinBtn');if(b)b.innerHTML=coinSVG(26)+'<span>'+(S.set.coins||0)+'</span>';
+  if(!$('#coins').hidden)paintCoinSheet();
+}
+function award(n,why){S.set.coins=(S.set.coins||0)+n;save();paintCoins();toast('+'+n+' moedas! '+why);const b=$('#coinBtn');if(b){b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump')}}
+function tickMissions(){
+  const d=daily();if(!document.hidden)d.secs++;
+  MISS.forEach(m=>{if(d.done[m.id])return;if((m.u==='x'?d.ask:d.secs)>=m.need){d.done[m.id]=1;award(m.n,m.txt)}});
+}
+function missionAsk(){daily().ask++;tickMissions()}
+let CT=0;setInterval(()=>{tickMissions();if(++CT%15===0)save();if(!$('#coins').hidden)paintCoinSheet()},1000);
+const fmtT=s=>Math.floor(s/60)+'min';
+function paintCoinSheet(){
+  const d=daily(),c=S.set.coins||0,b=$('#coins .box');
+  const rows=MISS.map(m=>{const v=m.u==='x'?d.ask:d.secs,done=!!d.done[m.id],pc=Math.min(100,Math.round(v/m.need*100));
+    return '<div class="mis'+(done?' done':'')+'"><div><b>'+m.txt+'</b><div class="bar"><i style="width:'+pc+'%"></i></div><small>'+(done?'Concluída':(m.u==='s'?fmtT(Math.min(v,m.need))+' de '+fmtT(m.need):'Ainda não'))+'</small></div><b>+'+m.n+'</b></div>'}).join('');
+  const left=Math.max(0,COIN_PRO-c),pro=coinPro();
+  b.innerHTML='<div style="display:flex;align-items:center;gap:10px">'+coinSVG(54)+'<div><h2 style="margin:0">'+c+' moedas</h2><small class="hint">Missões novas todo dia, à meia-noite</small></div></div><h5 style="margin:18px 0 4px">Missões de hoje</h5>'+rows+
+   '<h5 style="margin:18px 0 4px">Pro</h5><div class="bar" style="height:9px"><i style="width:'+Math.min(100,Math.round(c/COIN_PRO*100))+'%"></i></div><p class="hint">'+(pro?'Pro ativo até '+fmtD(S.set.proUntil)+'. ':'')+(left?'Faltam '+left+' moedas para trocar por '+PRO_DAYS+' dias de Pro. Fazendo as 3 missões você ganha 67 por dia.':'Você já pode trocar!')+'</p><button class="btn primary" id="coinRedeem" type="button" style="width:100%"'+(left?' disabled':'')+'>Trocar '+COIN_PRO+' moedas por '+PRO_DAYS+' dias de Pro</button><button class="btn" id="coinClose" type="button" style="width:100%;margin-top:8px">Fechar</button>';
+  $('#coinClose').onclick=()=>{$('#coins').hidden=true};
+  $('#coinRedeem').onclick=()=>{if((S.set.coins||0)<COIN_PRO)return;S.set.coins-=COIN_PRO;S.set.proUntil=Math.max(Date.now(),S.set.proUntil||0)+PRO_DAYS*DAY;save();paintCoins();paintPlan();toast('Pro liberado por '+PRO_DAYS+' dias!')}
+}
+function openCoins(){$('#sheet').hidden=true;$('#coins').hidden=false;paintCoinSheet()}
+$('#coinBtn').onclick=openCoins;$('#coinGo').onclick=openCoins;
+paintCoins();
+
+/* ---------- v5: vídeo com Gemini ---------- */
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('cloudd-vid',1);r.onupgradeneeded=()=>r.result.createObjectStore('v');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function vidPut(k,b){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('v','readwrite');t.objectStore('v').put(b,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function vidGet(k){const d=await idb();return new Promise((ok,no)=>{const q=d.transaction('v').objectStore('v').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}
+const VURL={};
+function vidEl(m){
+  const d=el('div','vcard'),v=el('video'),cap=el('p','',m.text||'Vídeo criado com o Gemini.'),dl=el('a','btn','Baixar vídeo');
+  v.controls=true;v.playsInline=true;v.preload='metadata';dl.style.cssText='display:inline-block;margin-top:6px;text-decoration:none';
+  d.append(v,cap);
+  (async()=>{
+    if(!VURL[m.id]){try{const b=await vidGet(m.id);if(b)VURL[m.id]=URL.createObjectURL(b)}catch(e){}}
+    if(VURL[m.id]){v.src=VURL[m.id];dl.href=VURL[m.id];dl.download=(m.title||'video').replace(/[^\w\- ]/g,'')+'.mp4';d.appendChild(dl)}
+    else{v.remove();cap.textContent='Este vídeo não está mais salvo neste aparelho.'}
+  })();
+  return d;
+}
+async function startGemini(c,o){
+  const msg={id:uid(),r:'a',k:'job'};
+  const job={id:msg.id,chat:c.id,mode:'new',kind:'video',engine:'gemini',topic:o.topic||'',start:Date.now(),phase:0,chars:0,tail:'',ac:new AbortController(),t:0};
+  setTimeout(()=>{if(job.phase<1)job.phase=1;paintJob(job)},2000);
+  c.msgs.push(msg);c.updated=Date.now();jobs[msg.id]=job;save();
+  if(S.active===c.id)render();else renderSide();
+  const end=(k,patch)=>{delete jobs[msg.id];if(!S.chats.includes(c))return false;Object.assign(msg,{k},patch);c.updated=Date.now();save();if(S.active===c.id)render();else renderSide();return true};
+  const key=(S.set.gkey||'').trim();
+  if(!key){end('err',{text:'Falta a chave do Gemini. Cadastre em Ajustes > Vídeo com Gemini.'});return}
+  try{
+    let pr=o.prompt;
+    try{
+      const sample=await getSample();
+      if(sample){const r=await sample('Você escreve prompts para o gerador de vídeo Veo 3.1 (8 segundos, com áudio). Transforme o pedido abaixo em UM prompt em inglês, cinematográfico e detalhado: sujeito, ação, cenário, câmera, luz, estilo e som. Responda só com o prompt, sem aspas.\n\nPEDIDO: '+o.prompt,{cache:false,signal:job.ac.signal});const t=((r&&r.text)||'').trim();if(t&&t.length<2500)pr=t}
+    }catch(e){if(job.ac.signal.aborted)throw e}
+    job.chars=pr.length;job.phase=2;paintJob(job);
+    const B='https://generativelanguage.googleapis.com/v1beta',H={'x-goog-api-key':key,'Content-Type':'application/json'};
+    const r0=await fetch(B+'/models/veo-3.1-generate-preview:predictLongRunning',{method:'POST',headers:H,body:JSON.stringify({instances:[{prompt:pr}]}),signal:job.ac.signal});
+    const j0=await r0.json().catch(()=>({}));
+    if(!r0.ok)throw new Error((j0.error&&j0.error.message)||('Gemini respondeu '+r0.status));
+    const name=j0.name;if(!name)throw new Error('o Gemini não aceitou o pedido');
+    let uri='';const t0=Date.now();
+    for(;;){
+      await new Promise(z=>setTimeout(z,window.__gemPoll||8000));
+      if(job.ac.signal.aborted)throw new Error('abort');
+      if(Date.now()-t0>9*60e3)throw new Error('demorou demais');
+      const r1=await fetch(B+'/'+name,{headers:{'x-goog-api-key':key},signal:job.ac.signal});
+      const j1=await r1.json().catch(()=>({}));
+      if(!r1.ok)throw new Error((j1.error&&j1.error.message)||('Gemini respondeu '+r1.status));
+      if(j1.done){
+        if(j1.error)throw new Error(j1.error.message||'erro ao gerar');
+        const g=j1.response&&(j1.response.generateVideoResponse||j1.response),s=g&&((g.generatedSamples&&g.generatedSamples[0])||(g.generatedVideos&&g.generatedVideos[0]));
+        uri=s&&s.video&&s.video.uri;
+        if(!uri){const rf=g&&g.raiMediaFilteredReasons;throw new Error(rf&&rf[0]?String(rf[0]):'o Gemini não devolveu o vídeo')}
+        break;
+      }
+    }
+    job.phase=3;paintJob(job);
+    const rv=await fetch(uri+(uri.includes('?')?'&':'?')+'key='+encodeURIComponent(key),{signal:job.ac.signal});
+    if(!rv.ok)throw new Error('não consegui baixar o vídeo ('+rv.status+')');
+    const blob=await rv.blob();await vidPut(msg.id,blob);VURL[msg.id]=URL.createObjectURL(blob);
+    if(end('vid',{text:'Vídeo criado com o Gemini.',title:o.topic||'Vídeo',kind:'video'}))announce(c,msg);
+  }catch(e){
+    if(job.ac.signal.aborted){delete jobs[msg.id];renderSide();return}
+    if(end('err',{text:'Não consegui criar o vídeo com o Gemini'+(e&&e.message?' ('+e.message+')':'')+'.'}))announce(c,msg);
+  }
+}
+function paintVidEng(){
+  const v=S.set.kind==='video';$('#vidEng').hidden=!v;
+  [...$('#vidEng').children].forEach(b=>b.classList.toggle('on',b.dataset.e===(S.set.vidEng||'claude')));
+}
+[...$('#vidEng').children].forEach(b=>b.onclick=()=>{S.set.vidEng=b.dataset.e;save();paintVidEng()});
+document.addEventListener('click',()=>setTimeout(paintVidEng,60));
+$('#gkey').value=S.set.gkey||'';$('#gkey').onchange=()=>{S.set.gkey=$('#gkey').value.trim();save();toast('Chave do Gemini salva neste aparelho.')};
+paintVidEng();
+
+/* ---------- v5: atualização do app e painel do administrador ---------- */
+const APP_VERSION=0,GH_REPO='lfmaosamu/CLouDD-1-'; /* o GitHub troca esses dois valores sozinho ao gerar o APK */
+const isApp=()=>!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+let LASTUPD=0;
+async function checkUpdate(){
+  if(!isApp()||!navigator.onLine)return;LASTUPD=Date.now();
+  try{
+    const r=await fetch('https://raw.githubusercontent.com/'+GH_REPO+'/main/version.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)return;const j=await r.json();
+    if(j&&j.latest>APP_VERSION)showUpd(j);else $('#upd').hidden=true;
+  }catch(e){}
+}
+function showUpd(j){
+  const o=$('#upd');if(!j.required&&o.dataset.later===String(j.latest))return;
+  o.dataset.v=String(j.latest);o.hidden=false;
+  $('#updT').textContent=j.required?'Atualização necessária':'Nova versão disponível';
+  $('#updN').textContent=j.notes||'Tem novidades e melhorias nesta versão.';
+  $('#updLater').hidden=!!j.required;
+}
+function openUrl(u){const B=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Browser;try{if(B)B.open({url:u});else window.open(u,'_blank')}catch(e){location.href=u}}
+$('#updLogo').innerHTML=logo(64);
+$('#updGo').onclick=()=>openUrl('https://github.com/'+GH_REPO+'/releases/latest/download/CLoudd.apk');
+$('#updLater').onclick=()=>{$('#upd').dataset.later=$('#upd').dataset.v;$('#upd').hidden=true};
+setTimeout(checkUpdate,2500);setInterval(checkUpdate,30*60e3);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LASTUPD>5*60e3)checkUpdate()});
+
+const ADM={tok:(()=>{try{return localStorage.getItem('cloudd-adm')||''}catch(e){return ''}})(),ok:false,taps:0,t:0,latest:0};
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.name,.logo-wrap'))return;
+  const n=Date.now();ADM.taps=(n-ADM.t<1500?ADM.taps:0)+1;ADM.t=n;
+  if(ADM.taps>=7){ADM.taps=0;openAdm()}
+});
+const ghH=()=>({Accept:'application/vnd.github+json',Authorization:'Bearer '+ADM.tok,'Content-Type':'application/json'});
+async function admVerify(){
+  ADM.ok=false;if(!ADM.tok)return false;
+  try{const r=await fetch('https://api.github.com/repos/'+GH_REPO,{headers:ghH()});const j=await r.json();ADM.ok=!!(r.ok&&j.permissions&&j.permissions.push)}catch(e){}
+  return ADM.ok;
+}
+async function admStatus(){
+  let rel='nenhuma',cur='não exigida';
+  try{const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/releases/latest',{headers:ghH()});if(r.ok){const j=await r.json();ADM.latest=parseInt(String(j.tag_name).replace(/\D/g,''),10)||0;rel='v'+ADM.latest}}catch(e){}
+  try{const r=await fetch('https://raw.githubusercontent.com/'+GH_REPO+'/main/version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();cur=j.required?'EXIGIDA (v'+j.latest+')':'só aviso (v'+j.latest+')'}}catch(e){}
+  const s=$('#admStat');if(s)s.textContent='Versão instalada aqui: '+APP_VERSION+'. Última versão publicada: '+rel+'. Atualização: '+cur+'.';
+}
+async function admWrite(required){
+  if(!ADM.latest){toast('Ainda não existe versão publicada. Rode o Gerar APK no GitHub.');return}
+  const path='/repos/'+GH_REPO+'/contents/version.json';let sha;
+  try{const r=await fetch('https://api.github.com'+path+'?ref=main',{headers:ghH()});if(r.ok)sha=(await r.json()).sha}catch(e){}
+  const data={latest:ADM.latest,required:!!required,notes:($('#admMsg')&&$('#admMsg').value||'').trim(),at:new Date().toISOString()};
+  const body={message:required?'Exigir atualização v'+ADM.latest:'Avisar sobre v'+ADM.latest,content:btoa(unescape(encodeURIComponent(JSON.stringify(data,null,1)))),branch:'main'};
+  if(sha)body.sha=sha;
+  let ok=false;try{const r=await fetch('https://api.github.com'+path,{method:'PUT',headers:ghH(),body:JSON.stringify(body)});ok=r.ok}catch(e){}
+  toast(ok?(required?'Pronto! Todos vão precisar atualizar.':'Pronto! Todos vão receber o aviso.'):'Não consegui salvar. Confira a chave do GitHub.');
+  admStatus();
+}
+function openAdm(){$('#adm').hidden=false;paintAdm();if(ADM.tok&&!ADM.ok)admVerify().then(paintAdm)}
+function paintAdm(){
+  const b=$('#adm .box');
+  b.innerHTML='<h2 style="font-family:var(--fd);margin:0 0 6px">Painel do administrador</h2><p class="hint">Só funciona com a sua chave do GitHub. Sem ela, ninguém consegue mudar nada.</p>'+
+   (ADM.ok?'<p class="hint" id="admStat">Carregando…</p><textarea id="admMsg" rows="2" placeholder="Mensagem para os usuários (opcional)"></textarea><button class="btn primary" id="admReq" type="button" style="width:100%;margin-top:8px">Exigir atualização para todos</button><button class="btn" id="admSoft" type="button" style="width:100%;margin-top:8px">Só avisar (sem obrigar)</button><button class="btn" id="admUp" type="button" style="width:100%;margin-top:8px">Enviar nova versão (abre o GitHub)</button><button class="btn" id="admOut" type="button" style="width:100%;margin-top:8px">Sair do modo administrador</button>'
+   :'<input id="admTok" type="password" placeholder="Chave do GitHub (token)" autocomplete="off"><button class="btn primary" id="admIn" type="button" style="width:100%">Entrar</button>')+
+   '<button class="btn" id="admClose" type="button" style="width:100%;margin-top:8px">Fechar</button>';
+  $('#admClose').onclick=()=>{$('#adm').hidden=true};
+  if(ADM.ok){
+    admStatus();
+    $('#admReq').onclick=()=>admWrite(true);$('#admSoft').onclick=()=>admWrite(false);
+    $('#admUp').onclick=()=>openUrl('https://github.com/'+GH_REPO+'/upload/main');
+    $('#admOut').onclick=()=>{ADM.tok='';ADM.ok=false;try{localStorage.removeItem('cloudd-adm')}catch(e){}paintAdm()};
+  }else{
+    $('#admIn').onclick=async()=>{ADM.tok=$('#admTok').value.trim();if(await admVerify()){try{localStorage.setItem('cloudd-adm',ADM.tok)}catch(e){}paintAdm()}else{ADM.tok='';toast('Essa chave não tem permissão neste repositório.')}};
+  }
+}
 
 applyStyle();applyUI();paintPlan();render();checkTrial();setInterval(()=>{paintPlan();checkTrial()},60000);
 })();
