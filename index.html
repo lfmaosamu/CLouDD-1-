@@ -451,7 +451,7 @@ $('#logoS').innerHTML=logo(30);$('#logoBig').innerHTML=logo(58);
 
 /* ---------- estado e histórico ---------- */
 const LS='cloudd-v2';
-const DEF={color:'#2563eb',theme:'auto',notify:true,sound:true,kind:'game',lang:'pt-BR',plan:'free',ui:'mobile',trialStart:0,trialEndSeen:false,coins:0,proUntil:0,vidEng:'claude',gkey:'',offMode:'auto',offReady:false};
+const DEF={color:'#2563eb',theme:'auto',notify:true,sound:true,kind:'game',lang:'pt-BR',plan:'free',ui:'mobile',trialStart:0,trialEndSeen:false,coins:0,proUntil:0,offWant:false,vidEng:'claude',gkey:'',offMode:'auto',offReady:false};
 let S={chats:[],active:null,set:Object.assign({},DEF)};
 const jobs={};
 try{
@@ -1187,7 +1187,7 @@ $('#btnFolder').onclick=()=>$('#fFolder').click();$('#btnFiles').onclick=()=>$('
 /* ---------- v4: segundo plano, notificações e modo offline ---------- */
 let SWREG=null;
 if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{SWREG=r}).catch(()=>{});
-addEventListener('error',e=>{if(e&&e.message&&!/ResizeObserver/.test(e.message))toast('Erro no app: '+e.message)});
+addEventListener('error',e=>{window.__lastErr=String((e&&e.message)||'erro')+' ('+new Date().toLocaleTimeString()+')';try{console.warn(window.__lastErr)}catch(x){}});
 addEventListener('unhandledrejection',e=>{const m=e&&e.reason&&(e.reason.message||String(e.reason));if(m)console.warn(m)});
 const isNet=e=>!!e&&(e.name==='TypeError'||/network|fetch|internet|conex|offline|load failed|failed to/i.test(String(e.message||e)));
 function whenBack(){return new Promise(res=>{
@@ -1239,7 +1239,7 @@ function offEngine(prog){
     const id=OFF_MODELS.find(x=>list.includes(x))||OFF_MODELS[0];
     let lastT=Date.now(),iv;
     const cb=p=>{lastT=Date.now();prog&&prog(p)};
-    const dog=new Promise((_,rej)=>{iv=setInterval(()=>{if(Date.now()-lastT>90000)rej(new Error('o download travou (90s sem andar). Troque o Wi‑Fi e tente de novo'))},5000)});
+    const dog=new Promise((_,rej)=>{iv=setInterval(()=>{if(Date.now()-lastT>240000)rej(new Error('o download travou (4 min sem andar)'))},5000)});
     const mk=o=>m.CreateMLCEngine(id,{initProgressCallback:cb},o);
     try{
       try{offEng=await Promise.race([mk({context_window_size:8192}),dog])}
@@ -1296,17 +1296,35 @@ function paintOff(){
   $('#offDl').textContent=rd?'IA offline instalada · tocar para recarregar':'Baixar IA offline';
   [...$('#offSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.o===(S.set.offMode||'auto')));
 }
-$('#offDl').onclick=async()=>{
-  if(!navigator.gpu){toast('Este aparelho não tem WebGPU, então não dá para usar a IA offline.');return}
-  if(!navigator.onLine&&!S.set.offReady){toast('Preciso de internet só para baixar a IA offline.');return}
-  const bar=$('#offBar'),fill=bar.querySelector('i'),btn=$('#offDl');
+let offBusy=false;
+async function startOffDl(auto){
+  if(offBusy)return;
+  if(!navigator.gpu){if(!auto)toast('Este aparelho (ou este app) não tem WebGPU. Tente abrir o CLoudd pelo Chrome.');return}
+  offBusy=true;S.set.offWant=true;save();
+  const bar=$('#offBar'),fill=bar.querySelector('i'),btn=$('#offDl'),info=$('#offInfo');
   btn.disabled=true;bar.hidden=false;keepAlive(true);
-  try{
-    await offEngine(p=>{const v=Math.round((p.progress||0)*100);fill.style.width=v+'%';btn.textContent=p.stage||('Baixando… '+v+'%');if(p.text)$('#offInfo').textContent=String(p.text).slice(0,90)});
-    S.set.offReady=true;save();toast('IA offline pronta!');
-  }catch(e){toast('Não consegui preparar a IA offline'+(e&&e.message?' ('+e.message+')':'')+'.')}
-  btn.disabled=false;bar.hidden=true;keepAlive(Object.keys(jobs).length>0);paintOff();
-};
+  let tries=0;
+  for(;;){
+    if(!navigator.onLine){
+      btn.textContent='Aguardando internet…';info.textContent='Sem internet agora. O download começa sozinho quando a conexão voltar.';
+      await new Promise(r=>{const f=()=>{removeEventListener('online',f);r()};addEventListener('online',f)});
+    }
+    try{
+      await offEngine(p=>{const v=Math.round((p.progress||0)*100);fill.style.width=v+'%';btn.textContent=p.stage||('Baixando… '+v+'%');if(p.text)info.textContent=String(p.text).slice(0,90)});
+      S.set.offReady=true;S.set.offWant=false;save();toast('IA offline pronta!');break;
+    }catch(e){
+      const msg=String((e&&e.message)||e);
+      if(/WebGPU|placa de vídeo/.test(msg)){S.set.offWant=false;save();toast('Não deu para preparar a IA offline: '+msg+'.');break}
+      if(++tries>=6){toast('Não consegui baixar a IA offline ('+msg.slice(0,80)+'). Toque para tentar de novo.');break}
+      btn.textContent='Tentando de novo…';info.textContent='Falhou ('+msg.slice(0,60)+'). Nova tentativa em 5s ('+tries+'/6).';
+      await new Promise(r=>setTimeout(r,5000));
+    }
+  }
+  btn.disabled=false;bar.hidden=true;offBusy=false;keepAlive(Object.keys(jobs).length>0);paintOff();
+}
+$('#offDl').onclick=()=>startOffDl(false);
+addEventListener('online',()=>{if(S.set.offWant&&!S.set.offReady)startOffDl(true)});
+setTimeout(()=>{if(S.set.offWant&&!S.set.offReady&&navigator.onLine)startOffDl(true)},4000);
 [...$('#offSeg').children].forEach(b=>b.onclick=()=>{S.set.offMode=b.dataset.o;save();paintOff()});
 paintOff();
 
@@ -1444,7 +1462,7 @@ $('#updLater').onclick=()=>{$('#upd').dataset.later=$('#upd').dataset.v;$('#upd'
 setTimeout(checkUpdate,2500);setInterval(checkUpdate,30*60e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-LASTUPD>5*60e3)checkUpdate()});
 
-const ADM={tok:(()=>{try{return localStorage.getItem('cloudd-adm')||''}catch(e){return ''}})(),ok:false,taps:0,t:0,latest:0};
+const ADM={tok:'',ok:false,taps:0,t:0,latest:0};try{localStorage.removeItem('cloudd-adm')}catch(e){}
 document.addEventListener('click',e=>{
   if(!e.target.closest('.name,.logo-wrap'))return;
   const n=Date.now();ADM.taps=(n-ADM.t<1500?ADM.taps:0)+1;ADM.t=n;
@@ -1460,7 +1478,7 @@ async function admStatus(){
   let rel='nenhuma',cur='não exigida';
   try{const r=await fetch('https://api.github.com/repos/'+GH_REPO+'/releases/latest',{headers:ghH()});if(r.ok){const j=await r.json();ADM.latest=parseInt(String(j.tag_name).replace(/\D/g,''),10)||0;rel='v'+ADM.latest}}catch(e){}
   try{const r=await fetch('https://raw.githubusercontent.com/'+GH_REPO+'/main/version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();cur=j.required?'EXIGIDA (v'+j.latest+')':'só aviso (v'+j.latest+')'}}catch(e){}
-  const s=$('#admStat');if(s)s.textContent='Versão instalada aqui: '+APP_VERSION+'. Última versão publicada: '+rel+'. Atualização: '+cur+'.';
+  const s=$('#admStat');if(s)s.textContent='Versão instalada aqui: '+APP_VERSION+'. Última versão publicada: '+rel+'. Atualização: '+cur+'.'+(window.__lastErr?' Último erro do app: '+window.__lastErr:'');
 }
 async function admWrite(required){
   if(!ADM.latest){toast('Ainda não existe versão publicada. Rode o Gerar APK no GitHub.');return}
@@ -1473,21 +1491,38 @@ async function admWrite(required){
   toast(ok?(required?'Pronto! Todos vão precisar atualizar.':'Pronto! Todos vão receber o aviso.'):'Não consegui salvar. Confira a chave do GitHub.');
   admStatus();
 }
-function openAdm(){$('#adm').hidden=false;paintAdm();if(ADM.tok&&!ADM.ok)admVerify().then(paintAdm)}
+function openAdm(){$('#adm').hidden=false;paintAdm()}
+const b64=u=>{let s='';u.forEach(x=>{s+=String.fromCharCode(x)});return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function admKey(code,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function admSeal(code,tok){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await admKey(code,salt),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(tok)));return JSON.stringify({s:b64(salt),i:b64(iv),c:b64(ct)})}
+async function admOpen(code,blob){const j=JSON.parse(blob),k=await admKey(code,unb64(j.s)),pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(j.i)},k,unb64(j.c));return new TextDecoder().decode(pt)}
+const admBlob=()=>{try{return localStorage.getItem('cloudd-adm2')||''}catch(e){return ''}};
 function paintAdm(){
-  const b=$('#adm .box');
-  b.innerHTML='<h2 style="font-family:var(--fd);margin:0 0 6px">Painel do administrador</h2><p class="hint">Só funciona com a sua chave do GitHub. Sem ela, ninguém consegue mudar nada.</p>'+
+  const b=$('#adm .box'),has=!!admBlob();
+  b.innerHTML='<h2 style="font-family:var(--fd);margin:0 0 6px">Painel do administrador</h2><p class="hint">Só funciona com o seu código. Sem ele, ninguém consegue mudar nada.</p>'+
    (ADM.ok?'<p class="hint" id="admStat">Carregando…</p><textarea id="admMsg" rows="2" placeholder="Mensagem para os usuários (opcional)"></textarea><button class="btn primary" id="admReq" type="button" style="width:100%;margin-top:8px">Exigir atualização para todos</button><button class="btn" id="admSoft" type="button" style="width:100%;margin-top:8px">Só avisar (sem obrigar)</button><button class="btn" id="admUp" type="button" style="width:100%;margin-top:8px">Enviar nova versão (abre o GitHub)</button><button class="btn" id="admOut" type="button" style="width:100%;margin-top:8px">Sair do modo administrador</button>'
-   :'<input id="admTok" type="password" placeholder="Chave do GitHub (token)" autocomplete="off"><button class="btn primary" id="admIn" type="button" style="width:100%">Entrar</button>')+
+   :'<input id="admCode" type="password" placeholder="Código de admin" autocomplete="off">'+(has?'':'<input id="admTok" type="password" placeholder="Chave do GitHub (só desta vez)" autocomplete="off"><p class="hint">Na primeira vez, cole a chave do GitHub. Ela fica guardada neste aparelho, protegida pelo seu código. Depois é só o código.</p>')+'<button class="btn primary" id="admIn" type="button" style="width:100%">Entrar</button>'+(has?'<button class="btn" id="admForget" type="button" style="width:100%;margin-top:8px">Esquecer a chave neste aparelho</button>':''))+
    '<button class="btn" id="admClose" type="button" style="width:100%;margin-top:8px">Fechar</button>';
   $('#admClose').onclick=()=>{$('#adm').hidden=true};
   if(ADM.ok){
     admStatus();
     $('#admReq').onclick=()=>admWrite(true);$('#admSoft').onclick=()=>admWrite(false);
     $('#admUp').onclick=()=>openUrl('https://github.com/'+GH_REPO+'/upload/main');
-    $('#admOut').onclick=()=>{ADM.tok='';ADM.ok=false;try{localStorage.removeItem('cloudd-adm')}catch(e){}paintAdm()};
+    $('#admOut').onclick=()=>{ADM.tok='';ADM.ok=false;paintAdm()};
   }else{
-    $('#admIn').onclick=async()=>{ADM.tok=$('#admTok').value.trim();if(await admVerify()){try{localStorage.setItem('cloudd-adm',ADM.tok)}catch(e){}paintAdm()}else{ADM.tok='';toast('Essa chave não tem permissão neste repositório.')}};
+    if(has)$('#admForget').onclick=()=>{try{localStorage.removeItem('cloudd-adm2')}catch(e){}toast('Chave esquecida neste aparelho.');paintAdm()};
+    $('#admIn').onclick=async()=>{
+      const code=$('#admCode').value;if(!code){toast('Digite o código de admin.');return}
+      if(!(window.crypto&&crypto.subtle)){toast('Este aparelho não permite proteger a chave.');return}
+      try{
+        if(has)ADM.tok=await admOpen(code,admBlob());
+        else{const t=($('#admTok').value||'').trim();if(!t){toast('Cole a chave do GitHub (só desta vez).');return}ADM.tok=t}
+        if(!(await admVerify())){ADM.tok='';toast('A chave não tem permissão neste repositório.');return}
+        if(!has)localStorage.setItem('cloudd-adm2',await admSeal(code,ADM.tok));
+        paintAdm();
+      }catch(e){ADM.tok='';await new Promise(r=>setTimeout(r,1000));toast('Código errado.')}
+    };
   }
 }
 
